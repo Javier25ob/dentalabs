@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block titulo %}Entregas{% endblock %}
+{% block contenido %}
+<h1 class="h3 titulo-pagina mb-3">Entregas</h1>
+<div class="card mb-3"><div class="card-header">Pedidos listos para entregar</div>
+  <ul class="list-group list-group-flush">
+    {% for p in listos %}<li class="list-group-item d-flex justify-content-between"><span><a href="{% url 'pedido_detalle' p.pk %}">{{ p.numero }}</a> · {{ p.cliente.nombre }}</span><a href="{% url 'pedido_detalle' p.pk %}" class="btn btn-sm btn-success">Entregar</a></li>
+    {% empty %}<li class="list-group-item text-muted">No hay pedidos marcados como listos.</li>{% endfor %}
+  </ul></div>
+<div class="card"><div class="card-header">Historial de entregas</div><div class="table-responsive"><table class="table mb-0">
+  <thead><tr><th>Pedido</th><th>Cliente</th><th>Fecha</th><th>Recibido por</th><th>Entregó</th></tr></thead>
+  <tbody>
+  {% for e in pagina %}<tr><td><a href="{% url 'pedido_detalle' e.pedido.pk %}">{{ e.pedido.numero }}</a></td><td>{{ e.pedido.cliente.nombre }}</td><td>{{ e.fecha|date:"d/m/Y H:i" }}</td><td>{{ e.recibido_por }}</td><td>{{ e.entregado_por.get_full_name|default:e.entregado_por.username }}</td></tr>
+  {% empty %}<tr><td colspan="5" class="text-center text-muted py-4">Aún no hay entregas registradas.</td></tr>{% endfor %}
+  </tbody></table></div></div>
+{% include "_paginacion.html" %}
+{% endblock %}

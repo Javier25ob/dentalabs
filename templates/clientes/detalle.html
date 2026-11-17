@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block titulo %}{{ cliente.nombre }}{% endblock %}
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+  <h1 class="h3 titulo-pagina mb-0">{{ cliente.nombre }} {% if not cliente.activo %}<span class="badge bg-secondary fs-6">Inactivo</span>{% endif %}</h1>
+  <div class="d-flex gap-2">
+    <a href="{% url 'trabajo_crear' %}?cliente={{ cliente.pk }}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Nuevo trabajo</a>
+    <a href="{% url 'pedido_crear' %}?cliente={{ cliente.pk }}" class="btn btn-outline-primary"><i class="bi bi-box-seam"></i> Nuevo pedido</a>
+    <a href="{% url 'cliente_editar' cliente.pk %}" class="btn btn-outline-secondary"><i class="bi bi-pencil"></i> Editar</a>
+  </div>
+</div>
+<div class="row g-3">
+  <div class="col-lg-4"><div class="card"><div class="card-header">Datos de contacto</div>
+    <ul class="list-group list-group-flush">
+      <li class="list-group-item"><small class="text-muted d-block">Consultorio</small>{{ cliente.consultorio|default:"—" }}</li>
+      <li class="list-group-item"><small class="text-muted d-block">Teléfono</small>{{ cliente.telefono|default:"—" }}</li>
+      <li class="list-group-item"><small class="text-muted d-block">Correo</small>{{ cliente.correo|default:"—" }}</li>
+      <li class="list-group-item"><small class="text-muted d-block">Dirección</small>{{ cliente.direccion|default:"—" }}, {{ cliente.ciudad }}</li>
+    </ul></div></div>
+  <div class="col-lg-8">
+    <div class="card mb-3"><div class="card-header">Últimos trabajos</div>
+      <div class="table-responsive"><table class="table table-sm mb-0">
+        <thead><tr><th>Código</th><th>Paciente</th><th>Tipo</th><th>Estado</th></tr></thead>
+        <tbody>{% for t in trabajos %}<tr><td><a href="{% url 'trabajo_detalle' t.pk %}">{{ t.codigo }}</a></td><td>{{ t.paciente }}</td><td>{{ t.get_tipo_display }}</td><td><span class="badge bg-{{ t.clase_estado }}">{{ t.get_estado_display }}</span></td></tr>
+        {% empty %}<tr><td colspan="4" class="text-muted text-center py-3">Sin trabajos todavía.</td></tr>{% endfor %}</tbody></table></div></div>
+    <div class="card"><div class="card-header">Pedidos</div>
+      <div class="table-responsive"><table class="table table-sm mb-0">
+        <thead><tr><th>Número</th><th>Fecha</th><th>Estado</th></tr></thead>
+        <tbody>{% for p in pedidos %}<tr><td><a href="{% url 'pedido_detalle' p.pk %}">{{ p.numero }}</a></td><td>{{ p.fecha|date:"d/m/Y" }}</td><td><span class="badge bg-{{ p.clase_estado }}">{{ p.get_estado_display }}</span></td></tr>
+        {% empty %}<tr><td colspan="3" class="text-muted text-center py-3">Sin pedidos todavía.</td></tr>{% endfor %}</tbody></table></div></div>
+  </div>
+</div>
+{% endblock %}

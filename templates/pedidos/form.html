@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block titulo %}{{ titulo }}{% endblock %}
+{% block contenido %}
+<h1 class="h3 titulo-pagina mb-3">{{ titulo }}</h1>
+<div class="card"><div class="card-body">
+  <form method="post">{% csrf_token %}
+    {% include "_formulario.html" %}
+    <div class="mt-3"><button class="btn btn-primary">Guardar</button> <a href="{% url 'pedidos' %}" class="btn btn-outline-secondary">Cancelar</a></div>
+  </form>
+</div></div>
+{% endblock %}

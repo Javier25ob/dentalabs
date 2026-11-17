@@ -1,0 +1,52 @@
+{% load static %}<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}DentaLabs{% endblock %} · DentaLabs</title>
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap/css/bootstrap.min.css' %}">
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap-icons/bootstrap-icons.min.css' %}">
+  <link rel="stylesheet" href="{% static 'css/estilos.css' %}">
+</head>
+<body>
+{% if user.is_authenticated %}
+<nav class="navbar navbar-expand-lg navbar-dl navbar-dark">
+  <div class="container-xl">
+    <a class="navbar-brand" href="{% url 'dashboard' %}"><img src="{% static 'img/logo.png' %}" class="logo-nav" alt="DentaLabs"></a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menu"><span class="navbar-toggler-icon"></span></button>
+    <div class="collapse navbar-collapse" id="menu">
+      <ul class="navbar-nav me-auto">
+        <li class="nav-item"><a class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}" href="{% url 'dashboard' %}"><i class="bi bi-speedometer2"></i> Inicio</a></li>
+        <li class="nav-item"><a class="nav-link {% if 'trabajo' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'trabajos' %}"><i class="bi bi-wrench-adjustable"></i> Trabajos</a></li>
+        {% if rol_actual == 'PROPIETARIO' or rol_actual == 'ADMINISTRADOR' %}
+        <li class="nav-item"><a class="nav-link {% if 'cliente' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'clientes' %}"><i class="bi bi-people"></i> Clientes</a></li>
+        <li class="nav-item"><a class="nav-link {% if 'pedido' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'pedidos' %}"><i class="bi bi-box-seam"></i> Pedidos</a></li>
+        <li class="nav-item"><a class="nav-link {% if request.resolver_match.url_name == 'entregas' %}active{% endif %}" href="{% url 'entregas' %}"><i class="bi bi-truck"></i> Entregas</a></li>
+        <li class="nav-item"><a class="nav-link {% if request.resolver_match.url_name == 'reportes' %}active{% endif %}" href="{% url 'reportes' %}"><i class="bi bi-bar-chart-line"></i> Reportes</a></li>
+        {% endif %}
+        {% if rol_actual == 'PROPIETARIO' %}
+        <li class="nav-item"><a class="nav-link {% if 'usuario' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'usuarios' %}"><i class="bi bi-person-gear"></i> Usuarios</a></li>
+        {% endif %}
+      </ul>
+      <div class="d-flex align-items-center gap-3 text-white">
+        <a href="{% url 'notificaciones' %}" class="text-white position-relative" title="Notificaciones">
+          <i class="bi bi-bell fs-5"></i>
+          {% if notificaciones_sin_leer %}<span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger badge-conteo">{{ notificaciones_sin_leer }}</span>{% endif %}
+        </a>
+        <span class="small">{{ user.get_full_name|default:user.username }} <span class="badge bg-info text-dark">{{ user.perfil.get_rol_display }}</span></span>
+        <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="btn btn-sm btn-outline-light"><i class="bi bi-box-arrow-right"></i> Salir</button></form>
+      </div>
+    </div>
+  </div>
+</nav>
+{% endif %}
+<main class="container-xl py-4">
+  {% for m in messages %}
+  <div class="alert alert-{% if m.tags == 'error' %}danger{% else %}{{ m.tags }}{% endif %} alert-dismissible fade show">{{ m }}<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+  {% endfor %}
+  {% block contenido %}{% endblock %}
+</main>
+<script src="{% static 'vendor/bootstrap/js/bootstrap.bundle.min.js' %}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

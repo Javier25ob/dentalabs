@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block titulo %}Agregar trabajos{% endblock %}
+{% block contenido %}
+<h1 class="h3 titulo-pagina mb-3">Agregar trabajos al pedido {{ pedido.numero }}</h1>
+<div class="card"><div class="card-body">
+  <p class="text-muted">Cliente: <strong>{{ pedido.cliente.nombre }}</strong>. Solo aparecen trabajos de este cliente que todavía no están en un pedido.</p>
+  <form method="post">{% csrf_token %}
+    {% if form.trabajos.field.queryset.exists %}
+      {% include "_formulario.html" %}
+      <div class="mt-3"><button class="btn btn-primary">Agregar seleccionados</button> <a href="{% url 'pedido_detalle' pedido.pk %}" class="btn btn-outline-secondary">Cancelar</a></div>
+    {% else %}
+      <div class="alert alert-info">Este cliente no tiene trabajos disponibles. <a href="{% url 'trabajo_crear' %}?cliente={{ pedido.cliente.pk }}">Registrar un trabajo</a>.</div>
+      <a href="{% url 'pedido_detalle' pedido.pk %}" class="btn btn-outline-secondary">Volver</a>
+    {% endif %}
+  </form>
+</div></div>
+{% endblock %}

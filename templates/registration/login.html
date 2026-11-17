@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% load static %}
+{% block titulo %}Ingresar{% endblock %}
+{% block contenido %}
+<div class="row justify-content-center pt-4">
+  <div class="col-md-5 col-lg-4">
+    <div class="text-center mb-3"><img src="{% static 'img/logo.png' %}" alt="DentaLabs" style="max-height:110px"></div>
+    <div class="card"><div class="card-body p-4">
+      <h1 class="h5 titulo-pagina mb-3">Iniciar sesión</h1>
+      {% if form.errors %}<div class="alert alert-danger py-2">Usuario o contraseña incorrectos.</div>{% endif %}
+      <form method="post">{% csrf_token %}
+        <div class="mb-3"><label class="form-label">Usuario</label>{{ form.username }}</div>
+        <div class="mb-3"><label class="form-label">Contraseña</label>{{ form.password }}</div>
+        <input type="hidden" name="next" value="{{ next }}">
+        <button class="btn btn-primary w-100">Ingresar</button>
+      </form>
+    </div></div>
+    <p class="text-center text-muted small mt-3">Gestión de laboratorios dentales · Aguachica, Cesar</p>
+  </div>
+</div>
+{% endblock %}

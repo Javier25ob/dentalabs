@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block titulo %}Inicio{% endblock %}
+{% block contenido %}
+<h1 class="h3 titulo-pagina mb-1">Hola, {{ user.first_name|default:user.username }}</h1>
+<p class="text-muted">Resumen del laboratorio al día de hoy.</p>
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3"><div class="card tarjeta-dato"><div class="card-body"><div class="numero">{{ total_activos }}</div><div class="text-muted">Trabajos en curso</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="card tarjeta-dato alerta"><div class="card-body"><div class="numero">{{ vencidos }}</div><div class="text-muted">Vencidos</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="card tarjeta-dato"><div class="card-body"><div class="numero">{{ terminados }}</div><div class="text-muted">Terminados sin entregar</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="card tarjeta-dato"><div class="card-body"><div class="numero">{{ mis_trabajos }}</div><div class="text-muted">Asignados a mí</div></div></div></div>
+  {% if clientes_activos is not None %}
+  <div class="col-6 col-lg-3"><div class="card tarjeta-dato"><div class="card-body"><div class="numero">{{ clientes_activos }}</div><div class="text-muted">Clientes activos</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="card tarjeta-dato"><div class="card-body"><div class="numero">{{ pedidos_abiertos }}</div><div class="text-muted">Pedidos abiertos</div></div></div></div>
+  {% endif %}
+</div>
+<div class="row g-3 mb-4">
+  <div class="col-lg-5"><div class="card h-100"><div class="card-header">Trabajos por estado</div><div class="card-body"><canvas id="graficaEstados" height="220"></canvas></div></div></div>
+  <div class="col-lg-7"><div class="card h-100"><div class="card-header">Trabajos recibidos por mes</div><div class="card-body"><canvas id="graficaMeses" height="160"></canvas></div></div></div>
+</div>
+<div class="row g-3">
+  <div class="col-lg-6"><div class="card"><div class="card-header">Próximas entregas</div><ul class="list-group list-group-flush">
+    {% for t in proximos %}<li class="list-group-item d-flex justify-content-between"><span><a href="{% url 'trabajo_detalle' t.pk %}">{{ t.codigo }}</a> · {{ t.paciente }}</span><span class="text-muted">{{ t.fecha_entrega_estimada|date:"d/m/Y" }}</span></li>
+    {% empty %}<li class="list-group-item text-muted">Sin entregas próximas.</li>{% endfor %}</ul></div></div>
+  <div class="col-lg-6"><div class="card"><div class="card-header text-danger">Atrasados</div><ul class="list-group list-group-flush">
+    {% for t in atrasados %}<li class="list-group-item d-flex justify-content-between"><span><a href="{% url 'trabajo_detalle' t.pk %}">{{ t.codigo }}</a> · {{ t.paciente }}</span><span class="text-danger">{{ t.fecha_entrega_estimada|date:"d/m/Y" }}</span></li>
+    {% empty %}<li class="list-group-item text-muted">No hay trabajos atrasados. 🎉</li>{% endfor %}</ul></div></div>
+</div>
+{{ grafica_estados|json_script:"datos-estados" }}
+{{ grafica_meses|json_script:"datos-meses" }}
+{% endblock %}
+{% block scripts %}
+{% load static %}
+<script src="{% static 'vendor/chartjs/chart.umd.js' %}"></script>
+<script>
+  const estados = JSON.parse(document.getElementById('datos-estados').textContent);
+  const meses = JSON.parse(document.getElementById('datos-meses').textContent);
+  new Chart(document.getElementById('graficaEstados'), {
+    type: 'doughnut',
+    data: { labels: estados.etiquetas, datasets: [{ data: estados.valores,
+      backgroundColor: ['#6D6E71', '#1CADE4', '#ffc107', '#1F3A5F', '#198754'] }] },
+    options: { plugins: { legend: { position: 'bottom' } } }
+  });
+  new Chart(document.getElementById('graficaMeses'), {
+    type: 'bar',
+    data: { labels: meses.etiquetas, datasets: [{ label: 'Trabajos', data: meses.valores, backgroundColor: '#1CADE4' }] },
+    options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+  });
+</script>
+{% endblock %}
