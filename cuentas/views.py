@@ -1,8 +1,12 @@
 from django.contrib import messages
+from django.contrib.auth import login
+from django.contrib.auth.decorators import login_required
+from django.contrib.auth.views import PasswordChangeView
+from django.urls import reverse_lazy
 from django.contrib.auth.models import User
 from django.shortcuts import get_object_or_404, redirect, render
 
-from .forms import UsuarioForm
+from .forms import CambiarClaveForm, RegistroForm, UsuarioForm
 from .models import Perfil
 from .permisos import SOLO_PROPIETARIO, rol_requerido
 
@@ -66,3 +70,26 @@ def usuario_editar(request, pk):
             return redirect("usuarios")
     return render(request, "cuentas/usuario_form.html",
                   {"form": form, "titulo": f"Editar usuario: {usuario.username}"})
+
+
+def registro(request):
+    """Cualquier persona puede crear su cuenta; nace con rol Técnico (el propietario puede subirla)."""
+    if request.user.is_authenticated:
+        return redirect("dashboard")
+    form = RegistroForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        usuario = form.save()  # la señal crea el Perfil con rol TECNICO por defecto
+        login(request, usuario)
+        messages.success(request, "¡Cuenta creada! Bienvenido a DentaLabs.")
+        return redirect("dashboard")
+    return render(request, "registration/registro.html", {"form": form})
+
+
+class CambiarClaveView(PasswordChangeView):
+    form_class = CambiarClaveForm
+    template_name = "registration/cambiar_clave.html"
+    success_url = reverse_lazy("dashboard")
+
+    def form_valid(self, form):
+        messages.success(self.request, "Tu contraseña fue cambiada correctamente.")
+        return super().form_valid(form)

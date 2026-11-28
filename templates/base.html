@@ -36,6 +36,7 @@
           {% if notificaciones_sin_leer %}<span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger badge-conteo">{{ notificaciones_sin_leer }}</span>{% endif %}
         </a>
         <span class="small">{{ user.get_full_name|default:user.username }} <span class="badge bg-info text-dark">{{ user.perfil.get_rol_display }}</span></span>
+        <a href="{% url 'cambiar_clave' %}" class="text-white" title="Cambiar contraseña"><i class="bi bi-key fs-5"></i></a>
         <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="btn btn-sm btn-outline-light"><i class="bi bi-box-arrow-right"></i> Salir</button></form>
       </div>
     </div>

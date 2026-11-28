@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% load static %}
+{% block titulo %}Crear cuenta{% endblock %}
+{% block contenido %}
+<div class="row justify-content-center pt-3">
+  <div class="col-md-6 col-lg-5">
+    <div class="text-center mb-3"><img src="{% static 'img/logo.png' %}" alt="DentaLabs" style="max-height:90px"></div>
+    <div class="card"><div class="card-body p-4">
+      <h1 class="h5 titulo-pagina mb-1">Crear cuenta</h1>
+      <p class="text-muted small">Tu cuenta se crea con el rol <strong>Técnico</strong>. Si necesitas más permisos, el propietario puede cambiarte el rol.</p>
+      <form method="post">{% csrf_token %}
+        {% include "_formulario.html" %}
+        <button class="btn btn-primary w-100 mt-3">Crear cuenta</button>
+      </form>
+      <hr><p class="text-center small mb-0">¿Ya tienes cuenta? <a href="{% url 'login' %}">Iniciar sesión</a></p>
+    </div></div>
+  </div>
+</div>
+{% endblock %}

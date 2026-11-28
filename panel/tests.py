@@ -309,3 +309,45 @@ class CitasTest(BaseTest):
         self.assertEqual(generar_recordatorios(), 1)
         self.assertEqual(generar_recordatorios(), 0)
         self.assertEqual(Notificacion.objects.filter(usuario=self.tec).count(), 1)
+
+
+# ---------- Cuenta: registro y cambio de contraseña ----------
+class CuentaTest(BaseTest):
+    def test_registro_crea_tecnico_y_entra(self):
+        r = self.client.post(reverse("registro"), {
+            "first_name": "Ana", "last_name": "Ruiz", "username": "ana", "email": "",
+            "password1": "ClaveSegura2026", "password2": "ClaveSegura2026"})
+        self.assertEqual(r.status_code, 302)
+        u = User.objects.get(username="ana")
+        self.assertEqual(u.perfil.rol, Perfil.TECNICO)
+        self.assertEqual(self.client.get(reverse("dashboard")).status_code, 200)
+
+    def test_registro_no_permite_elegir_rol(self):
+        self.client.post(reverse("registro"), {
+            "first_name": "Eve", "username": "eve", "rol": "PROPIETARIO",
+            "password1": "ClaveSegura2026", "password2": "ClaveSegura2026"})
+        self.assertEqual(User.objects.get(username="eve").perfil.rol, Perfil.TECNICO)
+
+    def test_registro_rechaza_usuario_repetido(self):
+        r = self.client.post(reverse("registro"), {
+            "first_name": "X", "username": "PROP",
+            "password1": "ClaveSegura2026", "password2": "ClaveSegura2026"})
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(User.objects.filter(username__iexact="prop").count(), 1)
+
+    def test_cambiar_clave(self):
+        self.client.login(username="tec", password="clave12345")
+        r = self.client.post(reverse("cambiar_clave"), {
+            "old_password": "clave12345", "new_password1": "NuevaClave2026", "new_password2": "NuevaClave2026"})
+        self.assertEqual(r.status_code, 302)
+        self.tec.refresh_from_db()
+        self.assertTrue(self.tec.check_password("NuevaClave2026"))
+
+    def test_cambiar_clave_exige_la_actual_y_sesion(self):
+        self.assertEqual(self.client.get(reverse("cambiar_clave")).status_code, 302)
+        self.client.login(username="tec", password="clave12345")
+        r = self.client.post(reverse("cambiar_clave"), {
+            "old_password": "incorrecta", "new_password1": "NuevaClave2026", "new_password2": "NuevaClave2026"})
+        self.assertEqual(r.status_code, 200)
+        self.tec.refresh_from_db()
+        self.assertTrue(self.tec.check_password("clave12345"))

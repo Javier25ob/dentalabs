@@ -1,5 +1,5 @@
 from django import forms
-from django.contrib.auth.forms import AuthenticationForm
+from django.contrib.auth.forms import AuthenticationForm, PasswordChangeForm, UserCreationForm
 from django.contrib.auth.models import User
 from django.contrib.auth.password_validation import validate_password
 
@@ -46,3 +46,34 @@ class UsuarioForm(BootstrapMixin, forms.Form):
         if clave:
             validate_password(clave)  # aplica las reglas de contraseña segura
         return clave
+
+
+class RegistroForm(BootstrapMixin, UserCreationForm):
+    """Registro público: crea siempre un usuario con rol Técnico (el menor permiso)."""
+    class Meta:
+        model = User
+        fields = ["first_name", "last_name", "username", "email"]
+        labels = {"first_name": "Nombre", "last_name": "Apellido", "username": "Usuario", "email": "Correo"}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["first_name"].required = True
+        self.fields["password1"].label = "Contraseña"
+        self.fields["password2"].label = "Repite la contraseña"
+        for campo in self.fields.values():
+            campo.widget.attrs["class"] = "form-control"
+
+    def clean_username(self):
+        nombre = self.cleaned_data["username"].strip()
+        if User.objects.filter(username__iexact=nombre).exists():
+            raise forms.ValidationError("Ese usuario ya existe.")
+        return nombre
+
+
+class CambiarClaveForm(BootstrapMixin, PasswordChangeForm):
+    """Cambio de contraseña con el estilo de Bootstrap."""
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["old_password"].label = "Contraseña actual"
+        self.fields["new_password1"].label = "Contraseña nueva"
+        self.fields["new_password2"].label = "Repite la contraseña nueva"
