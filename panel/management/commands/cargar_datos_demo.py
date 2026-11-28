@@ -11,9 +11,12 @@ from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.utils import timezone
 
+from citas.models import Cita
 from clientes.models import Cliente
 from cuentas.models import Perfil
 from panel.utils import notificar
+from inventario.models import Material, MovimientoInventario
+from inventario.servicios import registrar_movimiento
 from pedidos.models import Entrega, Pedido
 from trabajos.models import HistorialEstado, Trabajo
 
@@ -122,6 +125,37 @@ class Command(BaseCommand):
         for t in trabajos[22:24]:
             t.cliente, t.pedido = cli3, p3
             t.save()
+
+        # Inventario: materiales con stock inicial y algunos usos
+        materiales = {}
+        for nombre, cat, uni, stock, minimo, costo, prov in [
+            ("Cerámica feldespática A2", Material.CERAMICA, "G", 500, 100, 450, "DentalSupply Barranquilla"),
+            ("Bloques de zirconio", Material.METAL, "UND", 12, 5, 180000, "DentalSupply Barranquilla"),
+            ("Resina acrílica rosada", Material.ACRILICO, "G", 800, 200, 90, "Insumos Dentales del Cesar"),
+            ("Yeso tipo IV", Material.YESO, "KG", 15, 5, 14000, "Insumos Dentales del Cesar"),
+            ("Resina para impresión 3D", Material.RESINA, "ML", 900, 300, 260, "Dental 3D Colombia"),
+            ("Discos de pulido", Material.OTRO, "UND", 8, 10, 6500, "Dental 3D Colombia"),
+        ]:
+            m = Material.objects.create(nombre=nombre, categoria=cat, unidad=uni, stock_minimo=minimo,
+                                        costo_unitario=costo, proveedor=prov)
+            registrar_movimiento(m, MovimientoInventario.ENTRADA, stock, usuarios["admin"], "Stock inicial")
+            materiales[nombre] = m
+        registrar_movimiento(materiales["Cerámica feldespática A2"], MovimientoInventario.SALIDA, 40,
+                             usuarios["tecnico"], "Corona", trabajos[0])
+        registrar_movimiento(materiales["Bloques de zirconio"], MovimientoInventario.SALIDA, 2,
+                             usuarios["tecnico"], "Puente de 3 unidades", trabajos[1])
+
+        # Citas: de hoy y de los próximos días
+        ahora = timezone.localtime().replace(minute=0, second=0, microsecond=0)
+        for dias, hora, idx, tipo, resp in [
+            (0, 15, 0, Cita.PRUEBA, "tecnico"), (1, 9, 1, Cita.ENTREGA, "admin"),
+            (2, 10, 2, Cita.REUNION, "propietario"), (4, 14, 3, Cita.RECOGIDA, "admin"),
+        ]:
+            inicio = (ahora + timedelta(days=dias)).replace(hour=hora)
+            if inicio < timezone.now():
+                inicio += timedelta(days=1)
+            Cita.objects.create(cliente=clientes[idx], tipo=tipo, fecha_hora=inicio,
+                                responsable=usuarios[resp], creado_por=usuarios["admin"])
 
         notificar([usuarios["tecnico"]], "Se te asignó el trabajo T-0003.", "")
         notificar([usuarios["propietario"], usuarios["admin"]],

@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block titulo %}Cita{% endblock %}
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+  <h1 class="h3 titulo-pagina mb-0">{{ cita.get_tipo_display }} <span class="badge bg-{{ cita.clase_estado }} fs-6">{{ cita.get_estado_display }}</span></h1>
+  <div class="d-flex gap-2">
+    {% if puede_gestionar and cita.estado == 'PROGRAMADA' %}<a href="{% url 'cita_editar' cita.pk %}" class="btn btn-outline-primary"><i class="bi bi-pencil"></i> Editar</a>{% endif %}
+    <a href="{% url 'citas' %}" class="btn btn-outline-secondary">Volver</a>
+  </div>
+</div>
+<div class="row g-3">
+  <div class="col-lg-7"><div class="card"><ul class="list-group list-group-flush">
+    <li class="list-group-item"><small class="text-muted d-block">Cliente</small>{% if puede_gestionar %}<a href="{% url 'cliente_detalle' cita.cliente.pk %}">{{ cita.cliente.nombre }}</a>{% else %}{{ cita.cliente.nombre }}{% endif %}</li>
+    <li class="list-group-item"><small class="text-muted d-block">Fecha y hora</small>{{ cita.fecha_hora|date:"l d/m/Y H:i" }} · {{ cita.duracion_min }} min</li>
+    <li class="list-group-item"><small class="text-muted d-block">Trabajo relacionado</small>{% if cita.trabajo %}<a href="{% url 'trabajo_detalle' cita.trabajo.pk %}">{{ cita.trabajo.codigo }} · {{ cita.trabajo.paciente }}</a>{% else %}—{% endif %}</li>
+    <li class="list-group-item"><small class="text-muted d-block">Responsable</small>{{ cita.responsable.get_full_name|default:cita.responsable.username|default:"Sin asignar" }}</li>
+    <li class="list-group-item"><small class="text-muted d-block">Nota</small>{{ cita.nota|default:"—" }}</li>
+  </ul></div></div>
+  {% if cita.estado == 'PROGRAMADA' %}
+  <div class="col-lg-5"><div class="card"><div class="card-header">Cerrar cita</div><div class="card-body d-flex gap-2">
+    <form method="post" action="{% url 'cita_estado' cita.pk %}">{% csrf_token %}<input type="hidden" name="estado" value="REALIZADA"><button class="btn btn-success"><i class="bi bi-check-lg"></i> Marcar realizada</button></form>
+    <form method="post" action="{% url 'cita_estado' cita.pk %}" onsubmit="return confirm('¿Cancelar esta cita?');">{% csrf_token %}<input type="hidden" name="estado" value="CANCELADA"><button class="btn btn-outline-danger">Cancelar cita</button></form>
+  </div></div></div>
+  {% endif %}
+</div>
+{% endblock %}

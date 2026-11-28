@@ -3,7 +3,7 @@
 Aplicación web hecha con **Django (Python)** + **Bootstrap**, con base de datos **PostgreSQL en Supabase**.
 
 ## Módulos
-Clientes · Trabajos dentales (con historial de estados) · Pedidos · Entregas · Dashboard · Reportes (CSV) · Notificaciones · Usuarios y roles (Propietario, Administrador, Técnico).
+Clientes · Trabajos dentales (con historial de estados) · Pedidos · Entregas · **Inventario de materiales** (entradas, salidas, ajustes y alerta de stock bajo) · **Citas** (agenda, choques de horario y recordatorios) · Dashboard · Reportes (CSV) · Notificaciones · Usuarios y roles (Propietario, Administrador, Técnico).
 
 ## Instalación (en el computador)
 ```bash
@@ -33,11 +33,24 @@ Deja `DATABASE_URL` vacío en `.env`: usa un archivo SQLite local. Mismos comand
 |---|---|---|
 | `propietario` | Propietario | Todo, incluida la gestión de usuarios |
 | `admin` | Administrador | Clientes, trabajos, pedidos, entregas, reportes |
-| `tecnico` | Técnico | Ver/registrar trabajos y cambiar su estado (no ve precios) |
+| `tecnico` | Técnico | Ver/registrar trabajos y cambiar su estado (no ve precios); registrar salidas de material; ver y cerrar sus citas |
 
 Para tu propio usuario: `python manage.py createsuperuser` (queda como Propietario).
+
+## Recordatorios de citas
+Las notificaciones de citas (próximas 24 h) se generan con:
+```bash
+python manage.py enviar_recordatorios
+```
+Ejecútalo una vez al día o cada hora (en Windows: Programador de tareas).
+
+## Si ya tenías la base de datos creada
+Después de actualizar el código ejecuta `python manage.py migrate` (crea las tablas de inventario y citas).
+Con el Supabase del proyecto ya quedaron aplicadas.
 
 ## Pruebas automáticas
 ```bash
 python manage.py test
 ```
+
+33 pruebas: permisos, trabajos, pedidos, reportes, notificaciones, inventario y citas.

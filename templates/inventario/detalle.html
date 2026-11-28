@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block titulo %}{{ material.nombre }}{% endblock %}
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+  <h1 class="h3 titulo-pagina mb-0">{{ material.nombre }} {% if material.bajo_stock %}<span class="badge bg-danger fs-6">Stock bajo</span>{% endif %}{% if not material.activo %}<span class="badge bg-secondary fs-6">Inactivo</span>{% endif %}</h1>
+  <div class="d-flex gap-2">
+    {% if material.activo %}<a href="{% url 'movimiento_crear' material.pk %}" class="btn btn-primary"><i class="bi bi-arrow-left-right"></i> Registrar movimiento</a>{% endif %}
+    {% if puede_gestionar %}<a href="{% url 'material_editar' material.pk %}" class="btn btn-outline-primary"><i class="bi bi-pencil"></i> Editar</a>{% endif %}
+    <a href="{% url 'inventario' %}" class="btn btn-outline-secondary">Volver</a>
+  </div>
+</div>
+<div class="row g-3">
+  <div class="col-lg-4"><div class="card"><div class="card-header">Datos</div>
+    <ul class="list-group list-group-flush">
+      <li class="list-group-item"><small class="text-muted d-block">Stock actual</small><span class="fs-4 fw-bold">{{ material.stock_actual|floatformat:"-2" }}</span> {{ material.get_unidad_display|lower }}</li>
+      <li class="list-group-item"><small class="text-muted d-block">Stock mínimo</small>{{ material.stock_minimo|floatformat:"-2" }}</li>
+      <li class="list-group-item"><small class="text-muted d-block">Categoría</small>{{ material.get_categoria_display }}</li>
+      <li class="list-group-item"><small class="text-muted d-block">Proveedor</small>{{ material.proveedor|default:"—" }}</li>
+      {% if puede_gestionar %}<li class="list-group-item"><small class="text-muted d-block">Costo unitario</small>${{ material.costo_unitario|floatformat:"0g" }}</li>
+      <li class="list-group-item"><small class="text-muted d-block">Valor en stock</small>${{ material.valor_en_stock|floatformat:"0g" }}</li>{% endif %}
+    </ul></div></div>
+  <div class="col-lg-8"><div class="card"><div class="card-header">Movimientos</div>
+    <div class="table-responsive"><table class="table table-sm align-middle mb-0">
+      <thead><tr><th>Fecha</th><th>Tipo</th><th class="text-end">Cantidad</th><th class="text-end">Stock</th><th>Usuario</th><th>Detalle</th></tr></thead>
+      <tbody>
+      {% for mv in pagina %}
+        <tr><td>{{ mv.fecha|date:"d/m/Y H:i" }}</td><td><span class="badge bg-{{ mv.clase_tipo }}">{{ mv.get_tipo_display|truncatechars:9 }}</span></td>
+          <td class="text-end">{{ mv.cantidad|floatformat:"-2" }}</td><td class="text-end">{{ mv.stock_resultante|floatformat:"-2" }}</td>
+          <td>{{ mv.usuario.get_full_name|default:mv.usuario.username|default:"—" }}</td>
+          <td>{% if mv.trabajo %}<a href="{% url 'trabajo_detalle' mv.trabajo.pk %}">{{ mv.trabajo.codigo }}</a> {% endif %}<small class="text-muted">{{ mv.nota }}</small></td></tr>
+      {% empty %}<tr><td colspan="6" class="text-center text-muted py-3">Sin movimientos.</td></tr>{% endfor %}
+      </tbody></table></div></div>
+    {% include "_paginacion.html" %}
+  </div>
+</div>
+{% endblock %}

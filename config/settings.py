@@ -21,7 +21,7 @@ DEBUG = os.getenv("DEBUG", "True") == "True"
 ALLOWED_HOSTS = os.getenv("ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
 
 # ---------------------------------------------------------------
-# Aplicaciones: las de Django y las 5 nuestras (una por módulo)
+# Aplicaciones: las de Django y las 7 nuestras (una por módulo)
 # ---------------------------------------------------------------
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -35,6 +35,8 @@ INSTALLED_APPS = [
     "clientes",  # odontólogos / consultorios
     "trabajos",  # trabajos dentales y su seguimiento
     "pedidos",   # pedidos y entregas
+    "inventario", # materiales y movimientos de stock
+    "citas",     # agenda de citas y recordatorios
     "panel",     # dashboard, reportes y notificaciones
 ]
 

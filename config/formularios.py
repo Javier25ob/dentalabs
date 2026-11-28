@@ -23,3 +23,8 @@ class BootstrapMixin:
 def campo_fecha():
     """Campo de fecha con el calendario del navegador."""
     return forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")
+
+
+def campo_fecha_hora():
+    """Campo de fecha y hora con el selector del navegador."""
+    return forms.DateTimeInput(attrs={"type": "datetime-local"}, format="%Y-%m-%dT%H:%M")

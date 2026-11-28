@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block titulo %}Citas{% endblock %}
+{% block contenido %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 titulo-pagina mb-0">Agenda de citas</h1>
+  {% if puede_gestionar %}<a href="{% url 'cita_crear' %}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Programar cita</a>{% endif %}
+</div>
+<ul class="nav nav-pills mb-3">
+  <li class="nav-item"><a class="nav-link {% if vista == 'hoy' %}active{% endif %}" href="?ver=hoy">Hoy</a></li>
+  <li class="nav-item"><a class="nav-link {% if vista == 'semana' %}active{% endif %}" href="?ver=semana">Esta semana</a></li>
+  <li class="nav-item"><a class="nav-link {% if vista == 'proximas' %}active{% endif %}" href="?ver=proximas">Próximas</a></li>
+  <li class="nav-item"><a class="nav-link {% if vista == 'todas' %}active{% endif %}" href="?ver=todas">Todas</a></li>
+</ul>
+<form class="row g-2 mb-3 align-items-center" method="get">
+  <input type="hidden" name="ver" value="{{ vista }}">
+  <div class="col-md-3"><select name="estado" class="form-select"><option value="">Todos los estados</option>
+    {% for c, n in estados %}<option value="{{ c }}" {% if estado == c %}selected{% endif %}>{{ n }}</option>{% endfor %}</select></div>
+  <div class="col-auto form-check ms-2"><input type="checkbox" class="form-check-input" name="mias" value="1" id="mias" {% if solo_mias %}checked{% endif %}><label class="form-check-label" for="mias">Solo mis citas</label></div>
+  <div class="col-auto"><button class="btn btn-outline-primary"><i class="bi bi-funnel"></i> Filtrar</button></div>
+</form>
+<div class="card"><div class="table-responsive"><table class="table table-hover align-middle mb-0">
+  <thead><tr><th>Fecha y hora</th><th>Cliente</th><th>Tipo</th><th>Responsable</th><th>Estado</th></tr></thead>
+  <tbody>
+  {% for c in pagina %}
+    <tr><td><a href="{% url 'cita_detalle' c.pk %}">{{ c.fecha_hora|date:"D d/m/Y H:i" }}</a></td>
+      <td>{{ c.cliente.nombre }}</td><td>{{ c.get_tipo_display }}{% if c.trabajo %} <small class="text-muted">· {{ c.trabajo.codigo }}</small>{% endif %}</td>
+      <td>{{ c.responsable.get_full_name|default:c.responsable.username|default:"—" }}</td>
+      <td><span class="badge bg-{{ c.clase_estado }}">{{ c.get_estado_display }}</span>{% if c.vencida %} <span class="badge bg-warning text-dark">Sin cerrar</span>{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="5" class="text-center text-muted py-4">No hay citas para mostrar.</td></tr>{% endfor %}
+  </tbody></table></div></div>
+{% include "_paginacion.html" %}
+{% endblock %}

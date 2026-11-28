@@ -18,6 +18,8 @@
       <ul class="navbar-nav me-auto">
         <li class="nav-item"><a class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}" href="{% url 'dashboard' %}"><i class="bi bi-speedometer2"></i> Inicio</a></li>
         <li class="nav-item"><a class="nav-link {% if 'trabajo' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'trabajos' %}"><i class="bi bi-wrench-adjustable"></i> Trabajos</a></li>
+        <li class="nav-item"><a class="nav-link {% if request.resolver_match.url_name == 'inventario' or 'material' in request.resolver_match.url_name or 'movimiento' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'inventario' %}"><i class="bi bi-boxes"></i> Inventario</a></li>
+        <li class="nav-item"><a class="nav-link {% if 'cita' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'citas' %}"><i class="bi bi-calendar-event"></i> Citas</a></li>
         {% if rol_actual == 'PROPIETARIO' or rol_actual == 'ADMINISTRADOR' %}
         <li class="nav-item"><a class="nav-link {% if 'cliente' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'clientes' %}"><i class="bi bi-people"></i> Clientes</a></li>
         <li class="nav-item"><a class="nav-link {% if 'pedido' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'pedidos' %}"><i class="bi bi-box-seam"></i> Pedidos</a></li>

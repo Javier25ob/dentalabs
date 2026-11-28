@@ -4,16 +4,18 @@ from datetime import timedelta
 from django import forms
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.db.models import Count
+from django.db.models import Count, F
 from django.db.models.functions import TruncMonth
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
+from citas.models import Cita
 from clientes.models import Cliente
 from config.formularios import BootstrapMixin, campo_fecha
 from config.utils import paginar
 from cuentas.permisos import GESTION, rol_de, rol_requerido
+from inventario.models import Material
 from pedidos.models import Entrega, Pedido
 from trabajos.models import Trabajo
 
@@ -51,6 +53,9 @@ def dashboard(request):
         "clientes_activos": Cliente.objects.filter(activo=True).count() if es_gestion else None,
         "pedidos_abiertos": Pedido.objects.exclude(
             estado__in=[Pedido.ENTREGADO, Pedido.CANCELADO]).count() if es_gestion else None,
+        "materiales_bajos": Material.objects.filter(activo=True, stock_actual__lte=F("stock_minimo")).count(),
+        "citas_hoy": Cita.objects.filter(estado=Cita.PROGRAMADA, fecha_hora__date=hoy)
+                     .select_related("cliente").order_by("fecha_hora"),
         "proximos": activos.filter(fecha_entrega_estimada__gte=hoy).order_by("fecha_entrega_estimada")[:6],
         "atrasados": activos.filter(fecha_entrega_estimada__lt=hoy).order_by("fecha_entrega_estimada")[:6],
         "grafica_estados": {
@@ -112,6 +117,16 @@ def reporte_trabajos(request):
     return _csv("reporte_trabajos",
                 ["Código", "Recepción", "Cliente", "Paciente", "Tipo", "Estado",
                  "Entrega estimada", "Técnico", "Precio"], filas)
+
+
+@rol_requerido(*GESTION)
+def reporte_inventario(request):
+    filas = [[m.nombre, m.get_categoria_display(), m.get_unidad_display(), m.stock_actual, m.stock_minimo,
+              "Sí" if m.bajo_stock else "No", m.costo_unitario, m.valor_en_stock, m.proveedor]
+             for m in Material.objects.filter(activo=True)]
+    return _csv("reporte_inventario",
+                ["Material", "Categoría", "Unidad", "Stock actual", "Stock mínimo", "Stock bajo",
+                 "Costo unitario", "Valor en stock", "Proveedor"], filas)
 
 
 @rol_requerido(*GESTION)

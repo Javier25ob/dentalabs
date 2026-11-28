@@ -189,3 +189,123 @@ class ReportesYNotificacionesTest(BaseTest):
         for u in (self.prop, self.admin, self.tec):
             self.client.force_login(u)
             self.assertEqual(self.client.get(reverse("dashboard")).status_code, 200)
+
+
+# ---------- Inventario ----------
+from decimal import Decimal  # noqa: E402
+
+from citas.models import Cita  # noqa: E402
+from citas.servicios import generar_recordatorios  # noqa: E402
+from inventario.models import Material, MovimientoInventario  # noqa: E402
+from inventario.servicios import StockInsuficiente, registrar_movimiento  # noqa: E402
+from panel.models import Notificacion  # noqa: E402
+
+
+class InventarioTest(BaseTest):
+    def setUp(self):
+        super().setUp()
+        self.mat = Material.objects.create(nombre="Yeso", unidad="KG", stock_actual=10, stock_minimo=4)
+
+    def test_entrada_suma_y_salida_resta(self):
+        registrar_movimiento(self.mat, MovimientoInventario.ENTRADA, 5, self.admin)
+        registrar_movimiento(self.mat, MovimientoInventario.SALIDA, 3, self.tec)
+        self.mat.refresh_from_db()
+        self.assertEqual(self.mat.stock_actual, Decimal("12"))
+        self.assertEqual(self.mat.movimientos.count(), 2)
+
+    def test_no_permite_stock_negativo(self):
+        with self.assertRaises(StockInsuficiente):
+            registrar_movimiento(self.mat, MovimientoInventario.SALIDA, 11, self.tec)
+        self.mat.refresh_from_db()
+        self.assertEqual(self.mat.stock_actual, Decimal("10"))
+
+    def test_alerta_stock_bajo_una_sola_vez(self):
+        registrar_movimiento(self.mat, MovimientoInventario.SALIDA, 7, self.tec)  # queda en 3
+        registrar_movimiento(self.mat, MovimientoInventario.SALIDA, 1, self.tec)  # sigue bajo
+        self.assertEqual(Notificacion.objects.filter(usuario=self.prop, mensaje__startswith="Stock bajo").count(), 1)
+        self.assertFalse(Notificacion.objects.filter(usuario=self.tec).exists())
+
+    def test_ajuste_reemplaza_stock(self):
+        registrar_movimiento(self.mat, MovimientoInventario.AJUSTE, 6, self.admin, "Conteo")
+        self.mat.refresh_from_db()
+        self.assertEqual(self.mat.stock_actual, Decimal("6"))
+
+    def test_tecnico_no_crea_materiales_pero_si_registra_salidas(self):
+        self.client.login(username="tec", password="clave12345")
+        self.assertEqual(self.client.get(reverse("material_crear")).status_code, 302)
+        r = self.client.post(reverse("movimiento_crear", args=[self.mat.pk]),
+                             {"tipo": "SALIDA", "cantidad": "2", "nota": "uso"})
+        self.assertEqual(r.status_code, 302)
+        self.mat.refresh_from_db()
+        self.assertEqual(self.mat.stock_actual, Decimal("8"))
+
+    def test_tecnico_no_puede_hacer_entradas(self):
+        self.client.login(username="tec", password="clave12345")
+        r = self.client.post(reverse("movimiento_crear", args=[self.mat.pk]),
+                             {"tipo": "ENTRADA", "cantidad": "2", "nota": ""})
+        self.assertEqual(r.status_code, 200)  # el formulario rechaza la opción
+        self.mat.refresh_from_db()
+        self.assertEqual(self.mat.stock_actual, Decimal("10"))
+
+    def test_crear_material_con_stock_inicial_y_reporte(self):
+        self.client.login(username="adm", password="clave12345")
+        r = self.client.post(reverse("material_crear"), {
+            "nombre": "Cerámica", "categoria": "CERAMICA", "unidad": "G", "stock_inicial": "50",
+            "stock_minimo": "10", "costo_unitario": "400", "proveedor": "X", "activo": "on"})
+        self.assertEqual(r.status_code, 302)
+        m = Material.objects.get(nombre="Cerámica")
+        self.assertEqual(m.stock_actual, Decimal("50"))
+        r = self.client.get(reverse("reporte_inventario"))
+        self.assertIn("Cerámica", r.content.decode("utf-8"))
+
+
+# ---------- Citas ----------
+class CitasTest(BaseTest):
+    def datos(self, **extra):
+        inicio = timezone.localtime() + datetime.timedelta(days=1)
+        d = {"cliente": self.cliente.pk, "tipo": "PRUEBA", "trabajo": "",
+             "fecha_hora": inicio.strftime("%Y-%m-%dT%H:%M"), "duracion_min": 30,
+             "responsable": self.tec.pk, "nota": ""}
+        d.update(extra)
+        return d
+
+    def test_crear_cita_y_notificar_responsable(self):
+        self.client.login(username="adm", password="clave12345")
+        r = self.client.post(reverse("cita_crear"), self.datos())
+        self.assertEqual(r.status_code, 302)
+        self.assertEqual(Cita.objects.count(), 1)
+        self.assertTrue(Notificacion.objects.filter(usuario=self.tec).exists())
+
+    def test_rechaza_cita_en_el_pasado(self):
+        self.client.login(username="adm", password="clave12345")
+        ayer = (timezone.localtime() - datetime.timedelta(days=1)).strftime("%Y-%m-%dT%H:%M")
+        r = self.client.post(reverse("cita_crear"), self.datos(fecha_hora=ayer))
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(Cita.objects.count(), 0)
+
+    def test_rechaza_choque_de_horario_del_responsable(self):
+        self.client.login(username="adm", password="clave12345")
+        self.client.post(reverse("cita_crear"), self.datos())
+        r = self.client.post(reverse("cita_crear"), self.datos())  # misma hora y responsable
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(Cita.objects.count(), 1)
+
+    def test_tecnico_no_programa_pero_si_cierra_su_cita(self):
+        self.client.login(username="adm", password="clave12345")
+        self.client.post(reverse("cita_crear"), self.datos())
+        cita = Cita.objects.get()
+        self.client.logout()
+        self.client.login(username="tec", password="clave12345")
+        self.assertEqual(self.client.get(reverse("cita_crear")).status_code, 302)
+        self.client.post(reverse("cita_estado", args=[cita.pk]), {"estado": "REALIZADA"})
+        cita.refresh_from_db()
+        self.assertEqual(cita.estado, Cita.REALIZADA)
+
+    def test_recordatorios_se_envian_una_sola_vez(self):
+        Cita.objects.create(cliente=self.cliente, fecha_hora=timezone.now() + datetime.timedelta(hours=5),
+                            responsable=self.tec)
+        Cita.objects.create(cliente=self.cliente, fecha_hora=timezone.now() + datetime.timedelta(days=3),
+                            responsable=self.tec)
+        self.assertEqual(generar_recordatorios(), 1)
+        self.assertEqual(generar_recordatorios(), 0)
+        self.assertEqual(Notificacion.objects.filter(usuario=self.tec).count(), 1)

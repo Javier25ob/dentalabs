@@ -9,3 +9,8 @@ BEGIN
     EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', t.tablename);
   END LOOP;
 END $$;
+
+-- Módulos de inventario y citas
+ALTER TABLE inventario_material ENABLE ROW LEVEL SECURITY;
+ALTER TABLE inventario_movimientoinventario ENABLE ROW LEVEL SECURITY;
+ALTER TABLE citas_cita ENABLE ROW LEVEL SECURITY;

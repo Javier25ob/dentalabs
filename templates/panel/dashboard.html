@@ -12,11 +12,15 @@
   <div class="col-6 col-lg-3"><div class="card tarjeta-dato"><div class="card-body"><div class="numero">{{ clientes_activos }}</div><div class="text-muted">Clientes activos</div></div></div></div>
   <div class="col-6 col-lg-3"><div class="card tarjeta-dato"><div class="card-body"><div class="numero">{{ pedidos_abiertos }}</div><div class="text-muted">Pedidos abiertos</div></div></div></div>
   {% endif %}
+  <div class="col-6 col-lg-3"><a href="{% url 'inventario' %}?bajo=1" class="text-decoration-none"><div class="card tarjeta-dato {% if materiales_bajos %}alerta{% endif %}"><div class="card-body"><div class="numero">{{ materiales_bajos }}</div><div class="text-muted">Materiales con stock bajo</div></div></div></a></div>
+  <div class="col-6 col-lg-3"><a href="{% url 'citas' %}?ver=hoy" class="text-decoration-none"><div class="card tarjeta-dato"><div class="card-body"><div class="numero">{{ citas_hoy|length }}</div><div class="text-muted">Citas de hoy</div></div></div></a></div>
 </div>
 <div class="row g-3 mb-4">
   <div class="col-lg-5"><div class="card h-100"><div class="card-header">Trabajos por estado</div><div class="card-body"><canvas id="graficaEstados" height="220"></canvas></div></div></div>
   <div class="col-lg-7"><div class="card h-100"><div class="card-header">Trabajos recibidos por mes</div><div class="card-body"><canvas id="graficaMeses" height="160"></canvas></div></div></div>
 </div>
+{% if citas_hoy %}<div class="card mb-4"><div class="card-header">Citas de hoy</div><ul class="list-group list-group-flush">
+  {% for c in citas_hoy %}<li class="list-group-item d-flex justify-content-between"><span><a href="{% url 'cita_detalle' c.pk %}">{{ c.fecha_hora|date:"H:i" }}</a> · {{ c.cliente.nombre }}</span><span class="text-muted">{{ c.get_tipo_display }}</span></li>{% endfor %}</ul></div>{% endif %}
 <div class="row g-3">
   <div class="col-lg-6"><div class="card"><div class="card-header">Próximas entregas</div><ul class="list-group list-group-flush">
     {% for t in proximos %}<li class="list-group-item d-flex justify-content-between"><span><a href="{% url 'trabajo_detalle' t.pk %}">{{ t.codigo }}</a> · {{ t.paciente }}</span><span class="text-muted">{{ t.fecha_entrega_estimada|date:"d/m/Y" }}</span></li>
